@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-CN" data-light="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e9ddbd">
+  <title>鹈鹕去兜风</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #173e35;
+      --accent: #a0472d;
+      --active: #245749;
+      --active-ink: #fff5db;
+      --paper: 254 245 221;
+      --wash: 246 234 203;
+      --shade: 73 48 22;
+      font-family: 'DM Sans', 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+    }
+
+    :root[data-light="dusk"] {
+      --ink: #482c37;
+      --accent: #833921;
+      --active: #64394a;
+      --active-ink: #fff1d9;
+      --paper: 255 231 202;
+      --wash: 251 216 181;
+      --shade: 76 37 50;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: #dbdfc7; color: var(--ink); }
+    button { font: inherit; color: inherit; }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+    .ride {
+      position: relative;
+      min-height: 340px;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    #stage, .veil { position: absolute; inset: 0; }
+    #stage {
+      background: linear-gradient(180deg, #a9d2c7 0%, #f3e4c3 36%, #94c4b4 54%, #d7c19a 75%, #b9a78b 100%);
+    }
+    #stage canvas {
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #stage[data-dragging="true"] canvas { cursor: grabbing; }
+
+    .veil {
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgb(var(--wash) / .82), rgb(var(--wash) / .58) 22%, rgb(var(--wash) / .19) 39%, transparent 56%),
+        linear-gradient(0deg, rgb(var(--shade) / .16), transparent 19%),
+        linear-gradient(180deg, rgb(var(--paper) / .20), transparent 16%);
+    }
+
+    .header {
+      position: absolute;
+      top: max(clamp(19px, 4.4vh, 42px), env(safe-area-inset-top));
+      inset-inline: clamp(21px, 4.5vw, 80px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 14px;
+      font-weight: 750;
+      letter-spacing: .16em;
+      white-space: nowrap;
+    }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--active);
+      display: inline-grid;
+      place-items: center;
+      position: relative;
+      box-shadow: inset 0 0 0 1px rgb(var(--paper) / .21);
+    }
+    .brand-mark::before {
+      content: '';
+      width: 9px;
+      height: 9px;
+      left: 12px;
+      top: 9px;
+      border-radius: 50%;
+      background: #f6cd8e;
+      position: absolute;
+    }
+    .brand-mark::after {
+      content: '';
+      width: 20px;
+      height: 6px;
+      border-top: 1.5px solid #f9eace;
+      border-bottom: 1.5px solid #f9eace;
+      border-radius: 50%;
+      transform: translateY(5px) rotate(-9deg);
+    }
+
+    .light-button {
+      min-height: 43px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 8px 15px;
+      border: 1px solid rgb(var(--paper) / .92);
+      border-radius: 999px;
+      background: rgb(var(--paper) / .77);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 3px 18px rgb(var(--shade) / .07);
+      font-size: 13px;
+      font-weight: 675;
+      white-space: nowrap;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    .sun-icon {
+      display: inline-block;
+      position: relative;
+      height: 19px;
+      width: 19px;
+      flex: 0 0 19px;
+      border-radius: 50%;
+      background:
+        linear-gradient(currentColor, currentColor) center 1px / 1px 3px no-repeat,
+        linear-gradient(currentColor, currentColor) center 15px / 1px 3px no-repeat,
+        linear-gradient(currentColor, currentColor) 1px center / 3px 1px no-repeat,
+        linear-gradient(currentColor, currentColor) 15px center / 3px 1px no-repeat;
+      color: var(--accent);
+    }
+    .sun-icon::before {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      border: 1.5px solid currentColor;
+      border-radius: 50%;
+    }
+    [data-light="dusk"] .sun-icon { background: none; }
+    [data-light="dusk"] .sun-icon::before {
+      inset: 2px 4px 2px 3px;
+      border: 0;
+      box-shadow: inset 3px -2px currentColor;
+      transform: rotate(-16deg);
+    }
+
+    .hero {
+      position: absolute;
+      top: 47%;
+      left: clamp(27px, 7.1vw, 136px);
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    .hero::before {
+      content: '';
+      display: block;
+      width: 49px;
+      height: 2px;
+      margin-bottom: clamp(15px, 2.6vh, 29px);
+      background: var(--accent);
+    }
+    h1 {
+      margin: 0;
+      font-family: 'Instrument Serif', 'Noto Serif SC', 'Songti SC', 'STSong', SimSun, serif;
+      font-size: clamp(66px, 8.85vw, 148px);
+      font-weight: 800;
+      line-height: .97;
+      letter-spacing: -.09em;
+      text-shadow: 0 1px 25px rgb(var(--paper) / .44);
+    }
+    h1 span { display: block; }
+    h1 span + span {
+      margin-top: .10em;
+      color: var(--accent);
+      font-size: .86em;
+      letter-spacing: -.095em;
+    }
+
+    .dock {
+      position: absolute;
+      bottom: max(clamp(19px, 3.9vh, 40px), calc(env(safe-area-inset-bottom) + 12px));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px;
+      background: rgb(var(--paper) / .86);
+      border: 1px solid rgb(var(--paper) / .95);
+      border-radius: 999px;
+      backdrop-filter: blur(16px) saturate(126%);
+      box-shadow: 0 12px 38px rgb(var(--shade) / .18), inset 0 1px rgb(255 255 255 / .45);
+      white-space: nowrap;
+    }
+    .dock button {
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 43px;
+      padding: 0 15px;
+      font-size: 13px;
+      font-weight: 675;
+      cursor: pointer;
+      transition: background-color .18s ease, color .18s ease, transform .18s ease;
+    }
+    .dock .play { gap: 7px; padding: 0 12px 0 10px; }
+    .play-icon {
+      width: 23px;
+      height: 23px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid rgb(100 79 50 / .29);
+    }
+    .play-icon::before {
+      content: '';
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 4px 0 4px 6px;
+      border-color: transparent transparent transparent currentColor;
+      margin-left: 1px;
+    }
+    .play[data-playing="true"] .play-icon::before {
+      width: 6px;
+      height: 8px;
+      border: 0;
+      border-inline: 2px solid currentColor;
+      margin: 0;
+    }
+    .separator { width: 1px; height: 23px; background: rgb(var(--shade) / .19); }
+    .shots { display: flex; gap: 2px; }
+    .dock button[aria-pressed="true"] { color: var(--active-ink); background: var(--active); }
+    .dock button:active, .light-button:active { transform: translateY(1px); }
+    @media (hover: hover) {
+      .dock button:not([aria-pressed="true"]):hover { background: rgb(var(--shade) / .085); }
+      .light-button:hover { background: rgb(var(--paper) / .97); }
+    }
+
+    .drag-hint {
+      position: absolute;
+      left: clamp(21px, 4.5vw, 80px);
+      bottom: max(clamp(29px, 5.6vh, 55px), calc(env(safe-area-inset-bottom) + 25px));
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 675;
+      letter-spacing: .055em;
+      text-shadow: 0 1px 6px rgb(var(--paper) / .69);
+      pointer-events: none;
+    }
+    .mouse-icon {
+      height: 19px;
+      width: 13px;
+      border: 1.3px solid currentColor;
+      border-radius: 9px;
+      display: grid;
+      justify-items: center;
+      padding-top: 3px;
+    }
+    .mouse-icon::before { content: ''; width: 1.4px; height: 4px; background: currentColor; border-radius: 2px; }
+
+    .notice {
+      position: absolute;
+      z-index: 2;
+      bottom: max(clamp(93px, 13vh, 127px), calc(env(safe-area-inset-bottom) + 81px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100% - 32px);
+      margin: 0;
+      border-radius: 13px;
+      padding: 10px 14px;
+      background: rgb(var(--paper) / .89);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    @media (max-width: 710px), (max-aspect-ratio: 4 / 5) {
+      .header { inset-inline: 20px; }
+      .brand { gap: 7px; letter-spacing: .09em; font-size: 13px; }
+      .brand-mark { width: 34px; height: 34px; }
+      .brand-mark::before { top: 7px; left: 10px; }
+      .light-button { gap: 6px; padding-inline: 11px; }
+      .veil {
+        background:
+          linear-gradient(180deg, rgb(var(--wash) / .54), rgb(var(--wash) / .42) 22%, transparent 57%),
+          linear-gradient(0deg, rgb(var(--shade) / .15), transparent 17%);
+      }
+      .hero { top: max(87px, 13.2%); left: clamp(22px, 6.6vw, 50px); transform: none; }
+      .hero::before { width: 37px; margin-bottom: 13px; }
+      h1 { font-size: clamp(51px, 12.8vw, 89px); }
+      .drag-hint {
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: max(clamp(86px, 12vh, 103px), calc(env(safe-area-inset-bottom) + 78px));
+        font-size: 11px;
+      }
+      .mouse-icon { height: 15px; width: 10px; }
+      .mouse-icon::before { height: 3px; }
+      .notice { bottom: max(114px, calc(env(safe-area-inset-bottom) + 107px)); }
+    }
+
+    @media (max-width: 375px) {
+      .dock { gap: 5px; padding: 6px; }
+      .dock button { padding-inline: 11px; }
+      .dock .play { padding-inline: 8px; }
+    }
+
+    @media (max-height: 510px) and (min-aspect-ratio: 5 / 4) {
+      .hero { top: 46%; transform: translateY(-50%); }
+      .hero::before { margin-bottom: 11px; }
+      h1 { font-size: clamp(45px, 14vh, 77px); }
+      .header { top: max(13px, env(safe-area-inset-top)); }
+      .dock { bottom: max(11px, calc(env(safe-area-inset-bottom) + 8px)); }
+      .drag-hint { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dock button { transition: none; }
+    }
+  </style>
+  <script src="./ride-scene.js" defer></script>
+</head>
+<body>
+  <main class="ride" aria-labelledby="title">
+    <div id="stage" role="img" aria-label="一只系红围巾的鹈鹕骑着复古自行车，沿有灯塔和海鸟的潮岸小径前进"></div>
+    <div class="veil" aria-hidden="true"></div>
+
+    <header class="header">
+      <span class="brand"><span class="brand-mark" aria-hidden="true"></span>潮岸小径</span>
+      <button id="light" class="light-button" type="button">
+        <span class="sun-icon" aria-hidden="true"></span><span class="light-label">切换日落</span>
+      </button>
+    </header>
+
+    <div class="hero">
+      <h1 id="title"><span>鹈鹕</span><span>去兜风</span></h1>
+    </div>
+
+    <p class="drag-hint"><span class="mouse-icon" aria-hidden="true"></span>拖动场景转动镜头</p>
+    <div class="dock" role="group" aria-label="骑行控制">
+      <button id="play" class="play" type="button" data-playing="true" aria-keyshortcuts="Space">
+        <span class="play-icon" aria-hidden="true"></span><span class="play-label">暂停</span>
+      </button>
+      <span class="separator" aria-hidden="true"></span>
+      <div class="shots" role="group" aria-label="镜头">
+        <button data-shot="chase" type="button" aria-pressed="true">跟拍</button>
+        <button data-shot="orbit" type="button" aria-pressed="false">环绕</button>
+        <button data-shot="detail" type="button" aria-pressed="false">特写</button>
+      </div>
+    </div>
+
+    <p class="notice" id="scene-status" role="status">正在加载 3D 场景…</p>
+    <noscript><p class="notice">启用 JavaScript 后即可观看 3D 场景。</p></noscript>
+  </main>
+</body>
+</html>
